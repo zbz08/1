@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI模拟论坛</title>
+<style>
+:root {
+  --primary: #3B82F6;
+  --primary-hover: #2563EB;
+  --primary-light: #EFF6FF;
+  --bg: #FFFFFF;
+  --card-bg: #FFFFFF;
+  --text: #1F2937;
+  --text-secondary: #6B7280;
+  --border: #E5E7EB;
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  --shadow-hover: 0 4px 20px rgba(0,0,0,0.12);
+  --radius: 12px;
+  --success: #10B981;
+  --error: #EF4444;
+  --warning: #F59E0B;
+  --font-size: 17px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  font-size: var(--font-size);
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ===== Header ===== */
+.header {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.header-left { display: flex; align-items: center; gap: 12px; }
+.header-logo {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--primary), #8B5CF6);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 18px; font-weight: 700;
+}
+.header-title { font-size: 22px; font-weight: 700; color: var(--text); }
+.header-title span { color: var(--primary); }
+.btn-settings {
+  background: none; border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 16px; cursor: pointer;
+  font-size: 14px; color: var(--text-secondary);
+  display: flex; align-items: center; gap: 6px;
+  transition: all 0.2s;
+}
+.btn-settings:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+.btn-settings svg { width: 16px; height: 16px; }
+
+/* ===== Settings Panel ===== */
+.settings-panel {
+  max-height: 0; overflow: hidden;
+  transition: max-height 0.4s ease, padding 0.4s ease;
+  background: #F9FAFB;
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+}
+.settings-panel.open { max-height: 600px; padding: 24px; }
+.settings-inner { max-width: 640px; margin: 0 auto; }
+.settings-label { font-size: 14px; font-weight: 600; color: var(--text-secondary); margin-bottom: 16px; display: flex; align-items: center; gap: 6px; }
+.settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.settings-field { display: flex; flex-direction: column; gap: 6px; }
+.settings-field.full { grid-column: 1 / -1; }
+.settings-field label { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+.settings-field input, .settings-field select {
+  padding: 10px 14px; border: 1px solid var(--border);
+  border-radius: 8px; font-size: 15px; color: var(--text);
+  background: #fff; outline: none; transition: border-color 0.2s;
+  font-family: inherit;
+}
+.settings-field input:focus, .settings-field select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+.settings-field input::placeholder { color: #9CA3AF; }
+.settings-actions { margin-top: 18px; display: flex; gap: 10px; justify-content: flex-end; }
+.btn-save {
+  background: var(--primary); color: #fff; border: none;
+  border-radius: 8px; padding: 10px 24px; font-size: 15px;
+  cursor: pointer; font-weight: 500; transition: background 0.2s;
+}
+.btn-save:hover { background: var(--primary-hover); }
+.btn-reset {
+  background: none; color: var(--text-secondary); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 20px; font-size: 15px;
+  cursor: pointer; transition: all 0.2s;
+}
+.btn-reset:hover { border-color: var(--error); color: var(--error); }
+
+/* ===== Section Bar ===== */
+.section-bar {
+  padding: 16px 24px;
+  display: flex; align-items: center; gap: 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  flex-wrap: wrap;
+}
+.section-input-wrap { position: relative; flex: 1; min-width: 200px; }
+.section-input {
+  width: 100%; padding: 10px 14px; padding-right: 40px;
+  border: 1px solid var(--border); border-radius: 8px;
+  font-size: var(--font-size); color: var(--text);
+  background: #fff; outline: none; transition: border-color 0.2s;
+  font-family: inherit;
+}
+.section-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+.section-dropdown-icon {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  pointer-events: none; color: var(--text-secondary);
+}
+.btn-refresh {
+  background: var(--primary); color: #fff; border: none;
+  border-radius: 8px; padding: 10px 22px; font-size: 15px;
+  cursor: pointer; font-weight: 500; transition: all 0.2s;
+  display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  font-family: inherit;
+}
+.btn-refresh:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 2px 8px rgba(59,130,246,0.3); }
+.btn-refresh:active { transform: translateY(0); }
+.btn-refresh:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-refresh svg { width: 18px; height: 18px; }
+.btn-refresh.spinning svg { animation: spin 1s linear infinite; }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.post-count {
+  font-size: 13px; color: var(--text-secondary);
+  background: #F3F4F6; padding: 4px 12px; border-radius: 20px;
+  white-space: nowrap;
+}
+
+/* ===== Post List ===== */
+.post-list {
+  max-width: 800px; margin: 0 auto;
+  padding: 20px 24px 40px;
+}
+.post-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+  transition: all 0.3s ease;
+  animation: fadeSlideIn 0.4s ease;
+}
+.post-card:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); }
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.post-title { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 8px; line-height: 1.4; }
+.post-meta { font-size: 13px; color: var(--text-secondary); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.post-meta .author { font-weight: 500; color: var(--primary); }
+.post-meta .dot { color: #D1D5DB; }
+.post-content {
+  font-size: var(--font-size); color: #374151; line-height: 1.7;
+  display: -webkit-box; -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical; overflow: hidden;
+  transition: all 0.3s ease;
+}
+.post-content.expanded { -webkit-line-clamp: unset; display: block; }
+.post-expand-btn {
+  background: none; border: none; color: var(--primary);
+  font-size: 13px; cursor: pointer; padding: 4px 0; margin-top: 6px;
+  font-weight: 500;
+}
+.post-expand-btn:hover { text-decoration: underline; }
+
+/* ===== Empty State ===== */
+.empty-state {
+  text-align: center; padding: 60px 20px; color: var(--text-secondary);
+}
+.empty-state .icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+.empty-state .title { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+.empty-state .desc { font-size: 15px; }
+
+/* ===== Loading Overlay ===== */
+.loading-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(255,255,255,0.7);
+  display: none; align-items: center; justify-content: center;
+  backdrop-filter: blur(2px);
+}
+.loading-overlay.show { display: flex; }
+.loading-box {
+  background: #fff; border-radius: 16px; padding: 32px 40px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+  text-align: center;
+}
+.loading-spinner {
+  width: 40px; height: 40px;
+  border: 3px solid #E5E7EB; border-top-color: var(--primary);
+  border-radius: 50%; margin: 0 auto 16px;
+  animation: spin 0.8s linear infinite;
+}
+.loading-text { font-size: 15px; color: var(--text-secondary); }
+
+/* ===== Toast ===== */
+.toast-container { position: fixed; top: 80px; right: 24px; z-index: 300; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  padding: 12px 20px; border-radius: 10px; font-size: 14px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  animation: toastIn 0.3s ease;
+  max-width: 360px;
+}
+.toast.success { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+.toast.error { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+.toast.warning { background: #FFFBEB; color: #92400E; border: 1px solid #FDE68A; }
+.toast.info { background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+
+/* ===== Responsive ===== */
+@media (max-width: 640px) {
+  .header { padding: 12px 16px; }
+  .header-title { font-size: 18px; }
+  .settings-panel.open { padding: 16px; }
+  .settings-grid { grid-template-columns: 1fr; }
+  .section-bar { padding: 12px 16px; }
+  .post-list { padding: 16px; }
+  .post-card { padding: 16px; }
+  .post-title { font-size: 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-left">
+    <div class="header-logo">AI</div>
+    <div class="header-title">AI<span>模拟论坛</span></div>
+  </div>
+  <button class="btn-settings" onclick="toggleSettings()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    API 设置
+  </button>
+</header>
+
+<!-- Settings Panel -->
+<div class="settings-panel" id="settingsPanel">
+  <div class="settings-inner">
+    <div class="settings-label">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      平台配置（所有数据仅保存在本地浏览器中）
+    </div>
+    <div class="settings-grid">
+      <div class="settings-field">
+        <label>平台</label>
+        <select id="platformSelect" onchange="onPlatformChange()">
+          <option value="deepseek">DeepSeek</option>
+          <option value="siliconflow">硅基流动 (SiliconFlow)</option>
+          <option value="custom">自定义平台</option>
+        </select>
+      </div>
+      <div class="settings-field">
+        <label>模型名称</label>
+        <input type="text" id="modelInput" placeholder="例如 deepseek-chat">
+      </div>
+      <div class="settings-field full">
+        <label>API Key</label>
+        <input type="password" id="apiKeyInput" placeholder="输入你的 API Key">
+      </div>
+      <div class="settings-field full" id="baseUrlField">
+        <label>API Base URL</label>
+        <input type="text" id="baseUrlInput" placeholder="https://api.example.com">
+      </div>
+    </div>
+    <div class="settings-actions">
+      <button class="btn-reset" onclick="resetSettings()">重置</button>
+      <button class="btn-save" onclick="saveSettings()">保存设置</button>
+    </div>
+  </div>
+</div>
+
+<!-- Section Bar -->
+<div class="section-bar">
+  <div class="section-input-wrap">
+    <input type="text" class="section-input" id="sectionInput" list="sectionList" value="管理" placeholder="选择或输入板块名称...">
+    <datalist id="sectionList">
+      <option value="管理">
+      <option value="生活">
+      <option value="教育">
+      <option value="科技">
+      <option value="文化">
+      <option value="财经">
+      <option value="健康">
+      <option value="旅行">
+    </datalist>
+    <span class="section-dropdown-icon">▼</span>
+  </div>
+  <button class="btn-refresh" id="refreshBtn" onclick="onRefresh()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    刷新内容
+  </button>
+  <span class="post-count" id="postCount">0 / 100</span>
+</div>
+
+<!-- Post List -->
+<div class="post-list" id="postList">
+  <div class="empty-state" id="emptyState">
+    <div class="icon">💬</div>
+    <div class="title">暂无帖子</div>
+    <div class="desc">请先配置 API Key，然后切换板块或刷新内容</div>
+  </div>
+</div>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-box">
+    <div class="loading-spinner"></div>
+    <div class="loading-text" id="loadingText">正在生成帖子内容...</div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ==================== 常量 ====================
+const MAX_POSTS = 100;
+const INITIAL_POSTS = 10;
+const REFRESH_POSTS = 5;
+const STORAGE_SETTINGS = 'ai_forum_settings';
+const STORAGE_POSTS_PREFIX = 'ai_forum_posts_';
+
+const PLATFORM_DEFAULTS = {
+  deepseek: {
+    baseUrl: 'https://api.deepseek.com',
+    model: 'deepseek-chat'
+  },
+  siliconflow: {
+    baseUrl: 'https://api.siliconflow.cn',
+    model: 'Qwen/Qwen2.5-7B-Instruct'
+  },
+  custom: {
+    baseUrl: '',
+    model: ''
+  }
+};
+
+// ==================== 状态 ====================
+let currentSection = '管理';
+let posts = [];
+let isLoading = false;
+let settingsOpen = false;
+
+// ==================== 本地存储 ====================
+function getSettings() {
+  try {
+    const raw = localStorage.getItem(STORAGE_SETTINGS);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return {
+    platform: 'deepseek',
+    deepseek: { apiKey: '', model: 'deepseek-chat' },
+    siliconflow: { apiKey: '', model: 'Qwen/Qwen2.5-7B-Instruct' },
+    custom: { apiKey: '', baseUrl: '', model: '' }
+  };
+}
+
+function saveSettingsToStorage(s) {
+  localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(s));
+}
+
+function getStoredPosts(section) {
+  try {
+    const raw = localStorage.getItem(STORAGE_POSTS_PREFIX + section);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return null;
+}
+
+function savePostsToStorage(section, data) {
+  localStorage.setItem(STORAGE_POSTS_PREFIX + section, JSON.stringify(data));
+}
+
+function removePostsStorage(section) {
+  localStorage.removeItem(STORAGE_POSTS_PREFIX + section);
+}
+
+// ==================== API 调用 ====================
+function getActiveConfig() {
+  const s = getSettings();
+  const platform = s.platform;
+  const cfg = s[platform];
+  const defaults = PLATFORM_DEFAULTS[platform];
+  return {
+    baseUrl: (cfg.baseUrl || defaults.baseUrl).replace(/\/+$/, ''),
+    apiKey: cfg.apiKey,
+    model: cfg.model || defaults.model
+  };
+}
+
+async function callAI(prompt) {
+  const config = getActiveConfig();
+  if (!config.apiKey) throw new Error('请先配置 API Key');
+  if (!config.baseUrl) throw new Error('请先配置 API Base URL');
+  if (!config.model) throw new Error('请先配置模型名称');
+
+  const url = config.baseUrl + '/v1/chat/completions';
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + config.apiKey
+    },
+    body: JSON.stringify({
+      model: config.model,
+      messages: [
+        { role: 'system', content: '你是一个中文论坛帖子内容生成器。你只输出JSON，不要输出任何其他文字或markdown标记。' },
+        { role: 'user', content: prompt }
+      ],
+      temperature: 0.9,
+      max_tokens: 4096
+    })
+  });
+
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => '');
+    throw new Error('API 请求失败 (' + resp.status + '): ' + errText.slice(0, 200));
+  }
+
+  const data = await resp.json();
+  if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+    throw new Error('API 返回数据格式异常');
+  }
+  return data.choices[0].message.content;
+}
+
+function parsePostsJSON(text) {
+  // 尝试直接解析
+  try { return JSON.parse(text); } catch (e) {}
+
+  // 尝试从 markdown 代码块中提取
+  const mdMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (mdMatch) {
+    try { return JSON.parse(mdMatch[1].trim()); } catch (e) {}
+  }
+
+  // 尝试找到 JSON 数组
+  const start = text.indexOf('[');
+  const end = text.lastIndexOf(']');
+  if (start !== -1 && end > start) {
+    try { return JSON.parse(text.substring(start, end + 1)); } catch (e) {}
+  }
+
+  throw new Error('无法解析 AI 返回的内容为 JSON');
+}
+
+// ==================== 帖子生成 ====================
+function buildPrompt(section, count) {
+  return `请为"${section}"板块生成${count}条高质量的中文论坛帖子。
+
+要求：
+1. 每条帖子包含 title（标题）、author（作者昵称）、content（正文）
+2. 标题简短有力，10-30字，能吸引人点击
+3. 作者昵称用2-4个汉字，像真实网友
+4. 正文内容150-250字，有个人观点、真实感和深度
+5. 话题多样化，涵盖"${section}"的不同子话题
+6. 语气自然，可以是提问、分享经验、讨论热点、求助等不同风格
+7. ${count}条帖子之间内容绝不重复，视角各不相同
+
+请直接返回JSON数组，格式：[{"title":"标题","author":"作者","content":"内容"}]
+不要输出任何其他文字或标记。`;
+}
+
+async function generatePosts(section, count) {
+  const prompt = buildPrompt(section, count);
+  const raw = await callAI(prompt);
+  const parsed = parsePostsJSON(raw);
+
+  if (!Array.isArray(parsed)) throw new Error('AI 返回的数据不是数组');
+
+  const now = getBeijingTimeStr();
+  return parsed.filter(item =>
+    item && typeof item.title === 'string' && item.title.trim() &&
+    typeof item.author === 'string' && item.author.trim() &&
+    typeof item.content === 'string' && item.content.trim()
+  ).map((item, i) => ({
+    id: Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 8),
+    title: item.title.trim(),
+    author: item.author.trim(),
+    content: item.content.trim(),
+    time: now
+  }));
+}
+
+// ==================== 时间工具 ====================
+function getBeijingTimeStr() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  // 使用 Intl 获取北京时间
+  const formatter = new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false
+  });
+  return formatter.format(now);
+}
+
+// ==================== UI 渲染 ====================
+function renderPosts() {
+  const list = document.getElementById('postList');
+  const empty = document.getElementById('emptyState');
+  const countEl = document.getElementById('postCount');
+
+  countEl.textContent = posts.length + ' / ' + MAX_POSTS;
+
+  if (posts.length === 0) {
+    list.innerHTML = '';
+    list.appendChild(createEmptyState());
+    return;
+  }
+
+  list.innerHTML = '';
+  posts.forEach(post => {
+    list.appendChild(createPostCard(post));
+  });
+}
+
+function createEmptyState() {
+  const div = document.createElement('div');
+  div.className = 'empty-state';
+  div.innerHTML = `
+    <div class="icon">💬</div>
+    <div class="title">暂无帖子</div>
+    <div class="desc">请先配置 API Key，然后切换板块或刷新内容</div>
+  `;
+  return div;
+}
+
+function createPostCard(post) {
+  const card = document.createElement('div');
+  card.className = 'post-card';
+  card.dataset.id = post.id;
+
+  const needsExpand = post.content.length > 120;
+  const contentClass = needsExpand ? 'post-content' : 'post-content expanded';
+  const expandBtn = needsExpand
+    ? `<button class="post-expand-btn" onclick="toggleExpand(this)">展开全文</button>`
+    : '';
+
+  card.innerHTML = `
+    <div class="post-title">${escapeHtml(post.title)}</div>
+    <div class="post-meta">
+      <span class="author">${escapeHtml(post.author)}</span>
+      <span class="dot">·</span>
+      <span>${escapeHtml(post.time)}</span>
+    </div>
+    <div class="${contentClass}">${escapeHtml(post.content)}</div>
+    ${expandBtn}
+  `;
+  return card;
+}
+
+function toggleExpand(btn) {
+  const content = btn.previousElementSibling;
+  const isExpanded = content.classList.contains('expanded');
+  content.classList.toggle('expanded');
+  btn.textContent = isExpanded ? '展开全文' : '收起';
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ==================== 加载与提示 ====================
+function showLoading(text) {
+  document.getElementById('loadingText').textContent = text || '正在生成帖子内容...';
+  document.getElementById('loadingOverlay').classList.add('show');
+}
+
+function hideLoading() {
+  document.getElementById('loadingOverlay').classList.remove('show');
+}
+
+function showToast(message, type) {
+  type = type || 'info';
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.transition = 'opacity 0.3s';
+    toast.style.opacity = '0';
+    setTimeout(() => toast.remove(), 300);
+  }, 3500);
+}
+
+// ==================== 设置面板 ====================
+function toggleSettings() {
+  settingsOpen = !settingsOpen;
+  document.getElementById('settingsPanel').classList.toggle('open', settingsOpen);
+}
+
+function loadSettingsUI() {
+  const s = getSettings();
+  document.getElementById('platformSelect').value = s.platform;
+  onPlatformChange();
+}
+
+function onPlatformChange() {
+  const platform = document.getElementById('platformSelect').value;
+  const s = getSettings();
+  const cfg = s[platform] || {};
+  const defaults = PLATFORM_DEFAULTS[platform];
+
+  document.getElementById('apiKeyInput').value = cfg.apiKey || '';
+  document.getElementById('modelInput').value = cfg.model || defaults.model || '';
+  document.getElementById('baseUrlInput').value = cfg.baseUrl || defaults.baseUrl || '';
+
+  // 自定义平台显示 Base URL 字段，其他平台也显示（允许修改）
+  const baseUrlField = document.getElementById('baseUrlField');
+  baseUrlField.style.display = 'block';
+}
+
+function saveSettings() {
+  const platform = document.getElementById('platformSelect').value;
+  const apiKey = document.getElementById('apiKeyInput').value.trim();
+  const model = document.getElementById('modelInput').value.trim();
+  const baseUrl = document.getElementById('baseUrlInput').value.trim();
+
+  if (!apiKey) {
+    showToast('请输入 API Key', 'warning');
+    return;
+  }
+  if (!model) {
+    showToast('请输入模型名称', 'warning');
+    return;
+  }
+  if (platform !== 'deepseek' && platform !== 'siliconflow' && !baseUrl) {
+    showToast('请输入 API Base URL', 'warning');
+    return;
+  }
+
+  const s = getSettings();
+  s.platform = platform;
+  s[platform] = { apiKey, model, baseUrl };
+  saveSettingsToStorage(s);
+
+  showToast('设置已保存', 'success');
+  toggleSettings();
+}
+
+function resetSettings() {
+  if (!confirm('确定要重置所有设置吗？')) return;
+  localStorage.removeItem(STORAGE_SETTINGS);
+  loadSettingsUI();
+  showToast('设置已重置', 'info');
+}
+
+// ==================== 事件处理 ====================
+async function onRefresh() {
+  if (isLoading) return;
+
+  const config = getActiveConfig();
+  if (!config.apiKey) {
+    showToast('请先配置 API Key', 'warning');
+    toggleSettings();
+    if (!settingsOpen) toggleSettings();
+    return;
+  }
+
+  isLoading = true;
+  const btn = document.getElementById('refreshBtn');
+  btn.disabled = true;
+  btn.classList.add('spinning');
+  showLoading('正在生成 ' + REFRESH_POSTS + ' 条新帖子...');
+
+  try {
+    const newPosts = await generatePosts(currentSection, REFRESH_POSTS);
+
+    if (newPosts.length === 0) {
+      showToast('未能生成有效帖子，请重试', 'warning');
+      return;
+    }
+
+    // 追加到顶部
+    posts = [...newPosts, ...posts];
+
+    // 上限控制：超过100条时删除最早的
+    if (posts.length > MAX_POSTS) {
+      posts = posts.slice(0, MAX_POSTS);
+    }
+
+    savePostsToStorage(currentSection, posts);
+    renderPosts();
+    showToast('成功生成 ' + newPosts.length + ' 条新帖子', 'success');
+
+    // 滚动到顶部
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (err) {
+    showToast('生成失败: ' + err.message, 'error');
+  } finally {
+    isLoading = false;
+    btn.disabled = false;
+    btn.classList.remove('spinning');
+    hideLoading();
+  }
+}
+
+async function onSectionChange(newSection) {
+  if (isLoading) return;
+  if (!newSection || !newSection.trim()) return;
+
+  newSection = newSection.trim();
+  if (newSection === currentSection && posts.length > 0) return;
+
+  currentSection = newSection;
+  document.getElementById('sectionInput').value = newSection;
+
+  // 尝试加载已存储的帖子
+  const stored = getStoredPosts(currentSection);
+  if (stored && Array.isArray(stored) && stored.length > 0) {
+    posts = stored;
+    renderPosts();
+    return;
+  }
+
+  // 没有存储的帖子，生成新的
+  const config = getActiveConfig();
+  if (!config.apiKey) {
+    posts = [];
+    renderPosts();
+    showToast('请先配置 API Key，然后刷新内容', 'warning');
+    toggleSettings();
+    if (!settingsOpen) toggleSettings();
+    return;
+  }
+
+  isLoading = true;
+  const btn = document.getElementById('refreshBtn');
+  btn.disabled = true;
+  btn.classList.add('spinning');
+  showLoading('正在进入「' + currentSection + '」板块...');
+
+  try {
+    const newPosts = await generatePosts(currentSection, INITIAL_POSTS);
+    posts = newPosts;
+    savePostsToStorage(currentSection, posts);
+    renderPosts();
+    showToast('已加载「' + currentSection + '」板块的 ' + posts.length + ' 条帖子', 'success');
+  } catch (err) {
+    posts = [];
+    renderPosts();
+    showToast('加载失败: ' + err.message, 'error');
+  } finally {
+    isLoading = false;
+    btn.disabled = false;
+    btn.classList.remove('spinning');
+    hideLoading();
+  }
+}
+
+// ==================== 初始化 ====================
+function init() {
+  // 加载设置 UI
+  loadSettingsUI();
+
+  // 板块输入事件
+  const sectionInput = document.getElementById('sectionInput');
+  let sectionTimer = null;
+  sectionInput.addEventListener('input', () => {
+    clearTimeout(sectionTimer);
+    sectionTimer = setTimeout(() => {
+      onSectionChange(sectionInput.value);
+    }, 800);
+  });
+  sectionInput.addEventListener('change', () => {
+    clearTimeout(sectionTimer);
+    onSectionChange(sectionInput.value);
+  });
+  sectionInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      clearTimeout(sectionTimer);
+      sectionInput.blur();
+      onSectionChange(sectionInput.value);
+    }
+  });
+
+  // 检查是否已配置 API Key
+  const config = getActiveConfig();
+  if (!config.apiKey) {
+    // 自动打开设置面板
+    toggleSettings();
+    showToast('欢迎使用 AI 模拟论坛！请先配置 API Key', 'info');
+  }
+
+  // 加载当前板块的帖子（如果有）
+  const stored = getStoredPosts(currentSection);
+  if (stored && Array.isArray(stored) && stored.length > 0) {
+    posts = stored;
+    renderPosts();
+  } else if (config.apiKey) {
+    // 自动生成初始帖子
+    onSectionChange(currentSection);
+  } else {
+    renderPosts();
+  }
+}
+
+// 页面加载完成后初始化
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
